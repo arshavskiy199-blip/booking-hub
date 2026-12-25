@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SaaS Hub — Управление арендой</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120; --card: #162032; --card-alt: #0f172a; --border: #2a3950;
+      --accent: #6366f1; --accent-soft: rgba(99, 102, 241, 0.16); --accent-text: #a5b4fc;
+      --success: #10b981; --danger: #ef4444; --warning: #f59e0b; --text: #f8fafc; --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+    header { background: var(--card); border-bottom: 1px solid var(--border); padding: 14px 16px; position: sticky; top: 0; z-index: 40; display: flex; justify-content: space-between; align-items: center; }
+    .container { max-width: 520px; margin: 0 auto; padding: 14px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+    .kpi-label { font-size: 10px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; font-weight: 700; }
+    .kpi-val { font-size: 16px; font-weight: 800; color: var(--text); }
+    .box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .field { width: 100%; background: var(--card-alt); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 9px; font-size: 13px; outline: none; }
+    .field:focus { border-color: var(--accent); }
+    .btn { border: none; border-radius: 9px; padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-sm { padding: 7px 10px; font-size: 11px; border-radius: 8px; font-weight: 700; cursor: pointer; border: 1px solid var(--border); background: var(--card-alt); color: var(--text); }
+    .btn-sm.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-green { background: rgba(16, 185, 129, 0.16); border-color: var(--success); color: #34d399; }
+    .btn-red { background: rgba(239, 68, 68, 0.15); border-color: transparent; color: #f87171; }
+    .filter-row { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; }
+    .client-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+    .badge { font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px; text-transform: uppercase; }
+    .bg-ok { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .bg-warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .bg-off { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <div style="font-size:16px; font-weight:800;">👑 SaaS License Hub</div>
+    <div style="font-size:11px; color:var(--muted);">Управление арендаторами Mini App</div>
+  </div>
+  <button class="btn-sm" onclick="toggleAddForm()">➕ Клиент</button>
+</header>
+
+<div class="container">
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Активных</div>
+      <div class="kpi-val" id="kpiActive" style="color:var(--success);">0</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Истекают</div>
+      <div class="kpi-val" id="kpiExpiring" style="color:var(--warning);">0</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Выручка/мес</div>
+      <div class="kpi-val" id="kpiMrr" style="color:var(--accent-text);">0 BYN</div>
+    </div>
+  </div>
+
+  <div class="box hidden" id="addClientBox" style="border-color: var(--accent);">
+    <div style="font-size:13px; font-weight:700; margin-bottom:10px;">➕ Новый арендатор</div>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <input type="text" id="newKey" class="field" placeholder="Ключ (латиницей, напр: anna-nails)">
+      <input type="text" id="newName" class="field" placeholder="Название / Имя мастера">
+      <input type="text" id="newBotNick" class="field" placeholder="Юзернейм бота (напр: @anna_nails_bot)">
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+        <select id="newPlan" class="field">
+          <option value="start">🌱 Start (19 BYN)</option>
+          <option value="standard">🚀 Standard (35 BYN)</option>
+          <option value="pro" selected>👑 Pro (45 BYN)</option>
+        </select>
+        <input type="number" id="newDays" class="field" value="30" placeholder="Дней (напр. 7 или 30)">
+      </div>
+      <button class="btn btn-primary" onclick="createNewClient()">Создать лицензию</button>
+    </div>
+  </div>
+
+  <div style="margin-bottom:10px;">
+    <input type="text" id="searchInput" class="field" placeholder="🔍 Поиск по имени или ключу..." oninput="renderClients()">
+  </div>
+
+  <div class="filter-row">
+    <button class="btn-sm active" id="fltAll" onclick="setFilter('all')">Все</button>
+    <button class="btn-sm" id="fltWarn" onclick="setFilter('warn')">⏳ Истекают (≤3 дн.)</button>
+    <button class="btn-sm" id="fltOff" onclick="setFilter('off')">⏸ Приостановлены</button>
+  </div>
+
+  <div id="clientsList">
+    <div style="text-align:center; color:var(--muted); padding:30px;">⏳ Загрузка базы клиентов...</div>
+  </div>
+</div>
+<script>
+  const HUB_API = 'https://booking-license-hub.arshavskiy199.workers.dev';
+  const PLAN_PRICES = { start: 19, standard: 35, pro: 45 };
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+  let userId = '635820060';
+  if (tg && tg.initData) {
+    tg.ready();
+    tg.expand();
+    if (tg.initDataUnsafe?.user?.id) userId = String(tg.initDataUnsafe.user.id);
+  }
+
+  let clientsMap = {};
+  let todayIso = new Date().toISOString().slice(0, 10);
+  let currentFilter = 'all';
+
+  function daysLeft(paidUntil) {
+    if (!paidUntil) return 0;
+    const tMs = Date.parse(todayIso + 'T00:00:00Z');
+    const eMs = Date.parse(paidUntil + 'T00:00:00Z');
+    return Math.ceil((eMs - tMs) / 86400000);
+  }
+
+  function addDays(baseIso, days) {
+    const start = (!baseIso || baseIso < todayIso) ? todayIso : baseIso;
+    const [y, m, d] = start.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+  }
+
+  function toggleAddForm() {
+    document.getElementById('addClientBox').classList.toggle('hidden');
+  }
+
+  function setFilter(f) {
+    currentFilter = f;
+    ['All', 'Warn', 'Off'].forEach(x => {
+      document.getElementById('flt' + x).classList.toggle('active', f === x.toLowerCase());
+    });
+    renderClients();
+  }
+
+  async function loadClients() {
+    try {
+      const res = await fetch(`${HUB_API}/api/admin/list?userId=${encodeURIComponent(userId)}`);
+      const data = await res.json();
+      if (data.ok) {
+        clientsMap = data.clients || {};
+        if (data.today) todayIso = data.today;
+        renderClients();
+      } else {
+        document.getElementById('clientsList').innerHTML = `<div style="color:var(--danger);text-align:center;padding:20px;">⛔ ${data.error}</div>`;
+      }
+    } catch (e) {
+      document.getElementById('clientsList').innerHTML = '<div style="color:var(--danger);text-align:center;padding:20px;">Ошибка сети</div>';
+    }
+  }
+
+  async function saveClient(key, clientObj) {
+    try {
+      const res = await fetch(`${HUB_API}/api/admin/save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, key, data: clientObj })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        clientsMap = data.clients;
+        renderClients();
+      }
+    } catch (e) {
+      alert('Ошибка сохранения');
+    }
+  }
+  async function createNewClient() {
+    const key = document.getElementById('newKey').value.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
+    const name = document.getElementById('newName').value.trim();
+    const botNick = document.getElementById('newBotNick').value.trim();
+    const plan = document.getElementById('newPlan').value;
+    const days = parseInt(document.getElementById('newDays').value, 10) || 30;
+
+    if (!key || !name) return alert('Укажите ключ и название клиента');
+    await saveClient(key, {
+      name,
+      botNick,
+      plan,
+      active: true,
+      paidUntil: addDays(null, days),
+      warned: false
+    });
+    document.getElementById('newKey').value = '';
+    document.getElementById('newName').value = '';
+    document.getElementById('newBotNick').value = '';
+    toggleAddForm();
+  }
+
+  async function extendClient(key, days) {
+    const c = clientsMap[key];
+    if (!c) return;
+    c.paidUntil = addDays(c.paidUntil, days);
+    c.active = true;
+    c.warned = false;
+    await saveClient(key, c);
+  }
+
+  async function toggleClientActive(key) {
+    const c = clientsMap[key];
+    if (!c) return;
+    c.active = c.active === false;
+    await saveClient(key, c);
+  }
+
+  async function changeClientPlan(key, plan) {
+    const c = clientsMap[key];
+    if (!c) return;
+    c.plan = plan;
+    await saveClient(key, c);
+  }
+
+  async function removeClient(key) {
+    if (!confirm(`Удалить лицензию ${key}?`)) return;
+    try {
+      const res = await fetch(`${HUB_API}/api/admin/delete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, key })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        clientsMap = data.clients;
+        renderClients();
+      }
+    } catch (e) {
+      alert('Ошибка удаления');
+    }
+  }
+
+  function renderClients() {
+    const entries = Object.entries(clientsMap);
+    let activeCount = 0, expiringCount = 0, mrr = 0;
+
+    entries.forEach(([, c]) => {
+      const left = daysLeft(c.paidUntil);
+      const isOff = c.active === false || left < 0;
+      if (!isOff) {
+        activeCount++;
+        mrr += PLAN_PRICES[c.plan] || 35;
+        if (left <= 3) expiringCount++;
+      }
+    });
+
+    document.getElementById('kpiActive').innerText = activeCount;
+    document.getElementById('kpiExpiring').innerText = expiringCount;
+    document.getElementById('kpiMrr').innerText = `${mrr} BYN`;
+
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const filtered = entries.filter(([key, c]) => {
+      const left = daysLeft(c.paidUntil);
+      const isOff = c.active === false || left < 0;
+      if (currentFilter === 'warn' && (isOff || left > 3)) return false;
+      if (currentFilter === 'off' && !isOff) return false;
+      if (q && !key.toLowerCase().includes(q) && !(c.name || '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    const listEl = document.getElementById('clientsList');
+    if (!filtered.length) {
+      listEl.innerHTML = '<div style="text-align:center;color:var(--muted);padding:30px;">Клиенты не найдены</div>';
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(([key, c]) => {
+      const left = daysLeft(c.paidUntil);
+      const isOff = c.active === false || left < 0;
+      const badgeCls = isOff ? 'bg-off' : (left <= 3 ? 'bg-warn' : 'bg-ok');
+      const badgeTxt = isOff ? 'Пауза / Истёк' : `Осталось ${left} дн.`;
+      const cleanBot = (c.botNick || '').replace('@', '').trim();
+      const botLinkHtml = cleanBot ? `<a href="https://t.me{cleanBot}" target="_blank" style="color:var(--accent-text);text-decoration:none;font-size:11px;">@${cleanBot} ↗</a>` : '';
+
+      return `
+        <div class="client-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+            <div>
+              <div style="font-size:15px;font-weight:700;">${c.name}</div>
+              <div style="font-size:11px;color:var(--muted);">🔑 <code>${key}</code> ${botLinkHtml}</div>
+            </div>
+            <span class="badge ${badgeCls}">${badgeTxt}</span>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">📅 Оплачено до: <b style="color:var(--text);">${c.paidUntil}</b> • Тариф: <b>${(c.plan || 'pro').toUpperCase()}</b></div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:8px;">
+            <button class="btn-sm ${c.plan==='start'?'active':''}" onclick="changeClientPlan('${key}','start')">Start</button>
+            <button class="btn-sm ${c.plan==='standard'?'active':''}" onclick="changeClientPlan('${key}','standard')">Standard</button>
+            <button class="btn-sm ${c.plan==='pro'?'active':''}" onclick="changeClientPlan('${key}','pro')">Pro</button>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn-sm btn-green" style="flex:1;" onclick="extendClient('${key}',30)">➕ 30 дней</button>
+            <button class="btn-sm" onclick="toggleClientActive('${key}')">${isOff ? '▶️ Вкл' : '⏸ Пауза'}</button>
+            <button class="btn-sm btn-red" onclick="removeClient('${key}')">🗑</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  loadClients();
+</script>
+</body>
+</html>
