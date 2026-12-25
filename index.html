@@ -68,6 +68,7 @@
       <input type="text" id="newKey" class="field" placeholder="Ключ (латиницей, напр: anna-nails)">
       <input type="text" id="newName" class="field" placeholder="Название / Имя мастера">
       <input type="text" id="newBotNick" class="field" placeholder="Юзернейм бота (напр: @anna_nails_bot)">
+      <input type="url" id="newWorkerUrl" class="field" placeholder="URL воркера (https://...workers.dev)">
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
         <select id="newPlan" class="field">
           <option value="start">🌱 Start (19 BYN)</option>
@@ -173,11 +174,13 @@
     const botNick = document.getElementById('newBotNick').value.trim();
     const plan = document.getElementById('newPlan').value;
     const days = parseInt(document.getElementById('newDays').value, 10) || 30;
+    const workerUrl = document.getElementById('newWorkerUrl').value.trim();
 
     if (!key || !name) return alert('Укажите ключ и название клиента');
     await saveClient(key, {
       name,
       botNick,
+      workerUrl,
       plan,
       active: true,
       paidUntil: addDays(null, days),
@@ -186,6 +189,7 @@
     document.getElementById('newKey').value = '';
     document.getElementById('newName').value = '';
     document.getElementById('newBotNick').value = '';
+    document.getElementById('newWorkerUrl').value = '';
     toggleAddForm();
   }
 
@@ -270,7 +274,7 @@
       const badgeCls = isOff ? 'bg-off' : (left <= 3 ? 'bg-warn' : 'bg-ok');
       const badgeTxt = isOff ? 'Пауза / Истёк' : `Осталось ${left} дн.`;
       const cleanBot = (c.botNick || '').replace('@', '').trim();
-      const botLinkHtml = cleanBot ? `<a href="https://t.me{cleanBot}" target="_blank" style="color:var(--accent-text);text-decoration:none;font-size:11px;">@${cleanBot} ↗</a>` : '';
+      const botLinkHtml = cleanBot ? `<a href="https://t.me/${cleanBot}" target="_blank" style="color:var(--accent-text);text-decoration:none;font-size:11px;">@${cleanBot} ↗</a>` : '';
 
       return `
         <div class="client-card">
